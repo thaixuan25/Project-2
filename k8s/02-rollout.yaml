@@ -56,12 +56,19 @@ spec:
     canary:
       maxSurge: 1
       maxUnavailable: 0
+      analysis:
+        templates:
+          - templateName: podinfo-canary
+        args:
+          - name: canary-hash
+            valueFrom:
+              podTemplateHashValue: Latest
       steps:
         - setWeight: 20
-        - pause: {}
+        - pause: {duration: 2m}
         - setWeight: 40
-        - pause: {duration: 1m}
+        - pause: {duration: 2m}
         - setWeight: 60
-        - pause: {duration: 1m}
+        - pause: {duration: 2m}
         - setWeight: 80
-        - pause: {duration: 1m}
+        - pause: {duration: 2m}
