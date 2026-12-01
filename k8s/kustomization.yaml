@@ -9,4 +9,4 @@ resources:
 - 06-traefikservice.yaml
 images:
 - name: ghcr.io/thaixuan25/podinfo
-  newTag: sha-c73325b
+  newTag: sha-6969ecd
