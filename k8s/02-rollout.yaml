@@ -34,14 +34,6 @@ spec:
           env:
             - name: PODINFO_PORT_METRICS
               value: "9797"
-            - name: PODINFO_RANDOM_DELAY
-              value: "true"
-            - name: PODINFO_RANDOM_DELAY_UNIT
-              value: "ms"
-            - name: PODINFO_RANDOM_DELAY_MIN
-              value: "300"
-            - name: PODINFO_RANDOM_DELAY_MAX
-              value: "800"
           readinessProbe:
             httpGet:
               path: /readyz
