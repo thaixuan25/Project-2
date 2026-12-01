@@ -1,19 +1,19 @@
 {
-  "apiVersion": "dashboard.grafana.app/v2",
   "kind": "Dashboard",
+  "apiVersion": "dashboard.grafana.app/v2",
   "metadata": {
-    "name": "podinfo",
+    "name": "podinfo-canary-monitoring",
     "namespace": "default",
-    "uid": "9596e031-610b-41f7-8ac8-7577f864f302",
+    "uid": "5c0b9493-7c30-4aff-b0f8-de31e51ba73f",
     "labels": {
-      "grafana.app/deprecatedInternalID": "2462390039478272"
+      "grafana.app/deprecatedInternalID": "2465481585459200"
     },
     "annotations": {
       "grafana.app/createdBy": "user:bg3m0wl9k9vk0a",
+      "grafana.app/folder": "",
       "grafana.app/saved-from-ui": "Grafana v13.2.4 (0e79aef9d9)",
       "grafana.app/updatedBy": "user:bg3m0wl9k9vk0a",
-      "grafana.app/updatedTimestamp": "2026-11-07T19:46:44Z",
-      "grafana.app/description": "Dashboard theo dõi Traffic, Errors, Latency và Infrastructure cho podinfo trong namespace prj2. Canary/Stable comparison cần metric label hoặc deployment riêng được instrument."
+      "grafana.app/updatedTimestamp": "2026-12-01T08:07:58Z"
     }
   },
   "spec": {
@@ -39,14 +39,15 @@
       }
     ],
     "cursorSync": "Off",
+    "description": "Theo dõi bốn tín hiệu chính cho thử nghiệm Canary: Traffic, Errors, Latency và Infrastructure. Dashboard hiện dùng deployment podinfo hiện tại; chưa giả định có nhãn Stable/Canary.",
     "editable": true,
     "elements": {
-      "rps": {
+      "canary-errors": {
         "kind": "Panel",
         "spec": {
-          "id": 1,
-          "title": "Request rate",
-          "description": "Tổng số request mỗi giây, loại trừ health check và metrics.",
+          "id": 13,
+          "title": "Tỷ lệ lỗi 5xx theo phiên bản",
+          "description": "Viết dạng 1 - (không lỗi / tất cả) để phiên bản không lỗi vẫn hiện giá trị 0. Ngưỡng 0.05 trùng AnalysisTemplate.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -64,10 +65,10 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sum(rate(http_request_duration_seconds_count{namespace=\"prj2\", path!~\"healthz|readyz|metrics\"}[5m]))",
-                        "instant": true,
-                        "legendFormat": "__auto",
-                        "range": false
+                        "expr": "1 - (sum by (rollouts_pod_template_hash) (rate(http_request_duration_seconds_count{namespace=\"prj2\", path!~\"healthz|readyz|metrics\", status!~\"5..\"}[1m])) / sum by (rollouts_pod_template_hash) (rate(http_request_duration_seconds_count{namespace=\"prj2\", path!~\"healthz|readyz|metrics\"}[1m])))",
+                        "instant": false,
+                        "legendFormat": "{{rollouts_pod_template_hash}}",
+                        "range": true
                       }
                     },
                     "refId": "A",
@@ -81,72 +82,434 @@
           },
           "vizConfig": {
             "kind": "VizConfig",
-            "group": "stat",
+            "group": "timeseries",
             "version": "13.2.4",
             "spec": {
               "options": {
-                "colorMode": "value",
-                "graphMode": "area",
-                "justifyMode": "auto",
-                "orientation": "auto",
-                "reduceOptions": {
+                "legend": {
                   "calcs": [
-                    "lastNotNull"
+                    "lastNotNull",
+                    "max"
                   ],
-                  "fields": "",
-                  "values": false
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
                 },
-                "textMode": "auto",
-                "wideLayout": true
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "desc"
+                }
               },
               "fieldConfig": {
                 "defaults": {
-                  "unit": "reqps",
-                  "color": {
-                    "mode": "thresholds"
-                  },
-                  "custom": {
-                    "drawStyle": "line",
-                    "lineInterpolation": "smooth",
-                    "barAlignment": 0,
-                    "barWidthFactor": 0.6,
-                    "lineWidth": 2,
-                    "fillOpacity": 12,
-                    "gradientMode": "opacity",
-                    "spanNulls": false,
-                    "showPoints": "never",
-                    "pointSize": 5,
-                    "stacking": {
-                      "mode": "none",
-                      "group": "A"
-                    },
-                    "axisPlacement": "auto",
-                    "axisLabel": "",
-                    "scaleDistribution": {
-                      "type": "linear"
-                    },
-                    "hideFrom": {
-                      "tooltip": false,
-                      "viz": false,
-                      "legend": false
-                    }
-                  },
+                  "unit": "percentunit",
                   "thresholds": {
                     "mode": "absolute",
                     "steps": [
                       {
-                        "color": "green",
-                        "value": null
+                        "value": null,
+                        "color": "green"
                       },
                       {
-                        "color": "yellow",
-                        "value": 50
-                      },
-                      {
-                        "color": "red",
-                        "value": 100
+                        "value": 0.05,
+                        "color": "red"
                       }
                     ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 12,
+                    "gradientMode": "opacity",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 2,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "line"
+                    }
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "canary-p95": {
+        "kind": "Panel",
+        "spec": {
+          "id": 14,
+          "title": "Độ trễ p95 theo phiên bản",
+          "description": "Ngưỡng 0.5 s trùng AnalysisTemplate.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "histogram_quantile(0.95, sum by (le, rollouts_pod_template_hash) (rate(http_request_duration_seconds_bucket{namespace=\"prj2\", path!~\"healthz|readyz|metrics\"}[1m])))",
+                        "instant": false,
+                        "legendFormat": "{{rollouts_pod_template_hash}}",
+                        "range": true
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.2.4",
+            "spec": {
+              "options": {
+                "legend": {
+                  "calcs": [
+                    "lastNotNull",
+                    "max"
+                  ],
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "s",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": null,
+                        "color": "green"
+                      },
+                      {
+                        "value": 0.5,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 12,
+                    "gradientMode": "opacity",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 2,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "line"
+                    }
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "canary-rps": {
+        "kind": "Panel",
+        "spec": {
+          "id": 12,
+          "title": "Request rate theo phiên bản",
+          "description": "Mỗi đường là một rollouts_pod_template_hash (stable hoặc canary).",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "sum by (rollouts_pod_template_hash) (rate(http_request_duration_seconds_count{namespace=\"prj2\", path!~\"healthz|readyz|metrics\"}[1m]))",
+                        "instant": false,
+                        "legendFormat": "{{rollouts_pod_template_hash}}",
+                        "range": true
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.2.4",
+            "spec": {
+              "options": {
+                "legend": {
+                  "calcs": [
+                    "lastNotNull",
+                    "max"
+                  ],
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "reqps",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 12,
+                    "gradientMode": "opacity",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 2,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "cpu": {
+        "kind": "Panel",
+        "spec": {
+          "id": 8,
+          "title": "Pod CPU usage",
+          "description": "Tổng CPU core đang sử dụng bởi container thuộc pod podinfo.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "sum(rate(container_cpu_usage_seconds_total{namespace=\"prj2\", pod=~\"podinfo-.*\", container!=\"\", container!=\"POD\"}[5m]))",
+                        "instant": false,
+                        "legendFormat": "CPU cores",
+                        "range": true
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.2.4",
+            "spec": {
+              "options": {
+                "legend": {
+                  "calcs": [
+                    "lastNotNull",
+                    "max"
+                  ],
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "cores",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 12,
+                    "gradientMode": "opacity",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 2,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
                   }
                 },
                 "overrides": []
@@ -203,6 +566,7 @@
                 "graphMode": "area",
                 "justifyMode": "auto",
                 "orientation": "auto",
+                "percentChangeColorMode": "standard",
                 "reduceOptions": {
                   "calcs": [
                     "lastNotNull"
@@ -210,382 +574,32 @@
                   "fields": "",
                   "values": false
                 },
+                "showPercentChange": false,
                 "textMode": "auto",
                 "wideLayout": true
               },
               "fieldConfig": {
                 "defaults": {
                   "unit": "percent",
-                  "color": {
-                    "mode": "thresholds"
-                  },
-                  "custom": {
-                    "drawStyle": "line",
-                    "lineInterpolation": "smooth",
-                    "barAlignment": 0,
-                    "barWidthFactor": 0.6,
-                    "lineWidth": 2,
-                    "fillOpacity": 12,
-                    "gradientMode": "opacity",
-                    "spanNulls": false,
-                    "showPoints": "never",
-                    "pointSize": 5,
-                    "stacking": {
-                      "mode": "none",
-                      "group": "A"
-                    },
-                    "axisPlacement": "auto",
-                    "axisLabel": "",
-                    "scaleDistribution": {
-                      "type": "linear"
-                    },
-                    "hideFrom": {
-                      "tooltip": false,
-                      "viz": false,
-                      "legend": false
-                    }
-                  },
                   "thresholds": {
                     "mode": "absolute",
                     "steps": [
                       {
-                        "color": "green",
-                        "value": null
+                        "value": 0,
+                        "color": "green"
                       },
                       {
-                        "color": "yellow",
-                        "value": 1
+                        "value": 1,
+                        "color": "yellow"
                       },
                       {
-                        "color": "red",
-                        "value": 5
+                        "value": 5,
+                        "color": "red"
                       }
                     ]
-                  }
-                },
-                "overrides": []
-              }
-            }
-          }
-        }
-      },
-      "p95": {
-        "kind": "Panel",
-        "spec": {
-          "id": 3,
-          "title": "Latency P95",
-          "description": "Phân vị 95 của thời gian phản hồi HTTP.",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "prometheus"
-                      },
-                      "spec": {
-                        "editorMode": "code",
-                        "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{namespace=\"prj2\", path!~\"healthz|readyz|metrics\"}[5m])))",
-                        "instant": true,
-                        "legendFormat": "__auto",
-                        "range": false
-                      }
-                    },
-                    "refId": "A",
-                    "hidden": false
-                  }
-                }
-              ],
-              "transformations": [],
-              "queryOptions": {}
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "stat",
-            "version": "13.2.4",
-            "spec": {
-              "options": {
-                "colorMode": "value",
-                "graphMode": "area",
-                "justifyMode": "auto",
-                "orientation": "auto",
-                "reduceOptions": {
-                  "calcs": [
-                    "lastNotNull"
-                  ],
-                  "fields": "",
-                  "values": false
-                },
-                "textMode": "auto",
-                "wideLayout": true
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "unit": "s",
+                  },
                   "color": {
                     "mode": "thresholds"
-                  },
-                  "custom": {
-                    "drawStyle": "line",
-                    "lineInterpolation": "smooth",
-                    "barAlignment": 0,
-                    "barWidthFactor": 0.6,
-                    "lineWidth": 2,
-                    "fillOpacity": 12,
-                    "gradientMode": "opacity",
-                    "spanNulls": false,
-                    "showPoints": "never",
-                    "pointSize": 5,
-                    "stacking": {
-                      "mode": "none",
-                      "group": "A"
-                    },
-                    "axisPlacement": "auto",
-                    "axisLabel": "",
-                    "scaleDistribution": {
-                      "type": "linear"
-                    },
-                    "hideFrom": {
-                      "tooltip": false,
-                      "viz": false,
-                      "legend": false
-                    }
-                  },
-                  "thresholds": {
-                    "mode": "absolute",
-                    "steps": [
-                      {
-                        "color": "green",
-                        "value": null
-                      },
-                      {
-                        "color": "yellow",
-                        "value": 0.5
-                      },
-                      {
-                        "color": "red",
-                        "value": 1
-                      }
-                    ]
-                  }
-                },
-                "overrides": []
-              }
-            }
-          }
-        }
-      },
-      "replicas": {
-        "kind": "Panel",
-        "spec": {
-          "id": 4,
-          "title": "Available replicas",
-          "description": "Số replica podinfo đang khả dụng theo kube-state-metrics.",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "prometheus"
-                      },
-                      "spec": {
-                        "editorMode": "code",
-                        "expr": "kube_deployment_status_replicas_available{namespace=\"prj2\", deployment=\"podinfo\"}",
-                        "instant": true,
-                        "legendFormat": "__auto",
-                        "range": false
-                      }
-                    },
-                    "refId": "A",
-                    "hidden": false
-                  }
-                }
-              ],
-              "transformations": [],
-              "queryOptions": {}
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "stat",
-            "version": "13.2.4",
-            "spec": {
-              "options": {
-                "colorMode": "value",
-                "graphMode": "area",
-                "justifyMode": "auto",
-                "orientation": "auto",
-                "reduceOptions": {
-                  "calcs": [
-                    "lastNotNull"
-                  ],
-                  "fields": "",
-                  "values": false
-                },
-                "textMode": "auto",
-                "wideLayout": true
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "unit": "short",
-                  "color": {
-                    "mode": "thresholds"
-                  },
-                  "custom": {
-                    "drawStyle": "line",
-                    "lineInterpolation": "smooth",
-                    "barAlignment": 0,
-                    "barWidthFactor": 0.6,
-                    "lineWidth": 2,
-                    "fillOpacity": 12,
-                    "gradientMode": "opacity",
-                    "spanNulls": false,
-                    "showPoints": "never",
-                    "pointSize": 5,
-                    "stacking": {
-                      "mode": "none",
-                      "group": "A"
-                    },
-                    "axisPlacement": "auto",
-                    "axisLabel": "",
-                    "scaleDistribution": {
-                      "type": "linear"
-                    },
-                    "hideFrom": {
-                      "tooltip": false,
-                      "viz": false,
-                      "legend": false
-                    }
-                  },
-                  "thresholds": {
-                    "mode": "absolute",
-                    "steps": [
-                      {
-                        "color": "red",
-                        "value": null
-                      },
-                      {
-                        "color": "yellow",
-                        "value": 1
-                      },
-                      {
-                        "color": "green",
-                        "value": 2
-                      }
-                    ]
-                  }
-                },
-                "overrides": []
-              }
-            }
-          }
-        }
-      },
-      "traffic": {
-        "kind": "Panel",
-        "spec": {
-          "id": 5,
-          "title": "Request throughput",
-          "description": "Lưu lượng request theo thời gian (requests/second).",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "prometheus"
-                      },
-                      "spec": {
-                        "editorMode": "code",
-                        "expr": "sum(rate(http_request_duration_seconds_count{namespace=\"prj2\", path!~\"healthz|readyz|metrics\"}[1m]))",
-                        "instant": false,
-                        "legendFormat": "Requests/sec",
-                        "range": true
-                      }
-                    },
-                    "refId": "A",
-                    "hidden": false
-                  }
-                }
-              ],
-              "transformations": [],
-              "queryOptions": {}
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "timeseries",
-            "version": "13.2.4",
-            "spec": {
-              "options": {
-                "legend": {
-                  "calcs": [
-                    "lastNotNull",
-                    "max"
-                  ],
-                  "displayMode": "list",
-                  "placement": "bottom",
-                  "showLegend": true
-                },
-                "tooltip": {
-                  "mode": "multi",
-                  "sort": "desc"
-                }
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "unit": "reqps",
-                  "color": {
-                    "mode": "palette-classic"
-                  },
-                  "custom": {
-                    "drawStyle": "line",
-                    "lineInterpolation": "smooth",
-                    "barAlignment": 0,
-                    "barWidthFactor": 0.6,
-                    "lineWidth": 2,
-                    "fillOpacity": 12,
-                    "gradientMode": "opacity",
-                    "spanNulls": false,
-                    "showPoints": "never",
-                    "pointSize": 5,
-                    "stacking": {
-                      "mode": "none",
-                      "group": "A"
-                    },
-                    "axisPlacement": "auto",
-                    "axisLabel": "",
-                    "scaleDistribution": {
-                      "type": "linear"
-                    },
-                    "hideFrom": {
-                      "tooltip": false,
-                      "viz": false,
-                      "legend": false
-                    }
                   }
                 },
                 "overrides": []
@@ -692,6 +706,7 @@
                   "showLegend": true
                 },
                 "tooltip": {
+                  "hideZeros": false,
                   "mode": "multi",
                   "sort": "desc"
                 }
@@ -699,227 +714,54 @@
               "fieldConfig": {
                 "defaults": {
                   "unit": "s",
-                  "color": {
-                    "mode": "palette-classic"
-                  },
-                  "custom": {
-                    "drawStyle": "line",
-                    "lineInterpolation": "smooth",
-                    "barAlignment": 0,
-                    "barWidthFactor": 0.6,
-                    "lineWidth": 2,
-                    "fillOpacity": 12,
-                    "gradientMode": "opacity",
-                    "spanNulls": false,
-                    "showPoints": "never",
-                    "pointSize": 5,
-                    "stacking": {
-                      "mode": "none",
-                      "group": "A"
-                    },
-                    "axisPlacement": "auto",
-                    "axisLabel": "",
-                    "scaleDistribution": {
-                      "type": "linear"
-                    },
-                    "hideFrom": {
-                      "tooltip": false,
-                      "viz": false,
-                      "legend": false
-                    }
-                  }
-                },
-                "overrides": []
-              }
-            }
-          }
-        }
-      },
-      "status": {
-        "kind": "Panel",
-        "spec": {
-          "id": 7,
-          "title": "HTTP response classes",
-          "description": "Request rate theo mã trạng thái HTTP. Cần label status trong metric.",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "prometheus"
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
                       },
-                      "spec": {
-                        "editorMode": "code",
-                        "expr": "sum by (status) (rate(http_request_duration_seconds_count{namespace=\"prj2\", path!~\"healthz|readyz|metrics\"}[5m]))",
-                        "instant": false,
-                        "legendFormat": "{{status}}",
-                        "range": true
+                      {
+                        "value": 80,
+                        "color": "red"
                       }
-                    },
-                    "refId": "A",
-                    "hidden": false
-                  }
-                }
-              ],
-              "transformations": [],
-              "queryOptions": {}
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "timeseries",
-            "version": "13.2.4",
-            "spec": {
-              "options": {
-                "legend": {
-                  "calcs": [
-                    "lastNotNull",
-                    "max"
-                  ],
-                  "displayMode": "list",
-                  "placement": "bottom",
-                  "showLegend": true
-                },
-                "tooltip": {
-                  "mode": "multi",
-                  "sort": "desc"
-                }
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "unit": "reqps",
+                    ]
+                  },
                   "color": {
                     "mode": "palette-classic"
                   },
                   "custom": {
-                    "drawStyle": "line",
-                    "lineInterpolation": "smooth",
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
                     "barAlignment": 0,
                     "barWidthFactor": 0.6,
-                    "lineWidth": 2,
+                    "drawStyle": "line",
                     "fillOpacity": 12,
                     "gradientMode": "opacity",
-                    "spanNulls": false,
-                    "showPoints": "never",
-                    "pointSize": 5,
-                    "stacking": {
-                      "mode": "none",
-                      "group": "A"
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
                     },
-                    "axisPlacement": "auto",
-                    "axisLabel": "",
+                    "insertNulls": false,
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 2,
+                    "pointSize": 5,
                     "scaleDistribution": {
                       "type": "linear"
                     },
-                    "hideFrom": {
-                      "tooltip": false,
-                      "viz": false,
-                      "legend": false
-                    }
-                  }
-                },
-                "overrides": []
-              }
-            }
-          }
-        }
-      },
-      "cpu": {
-        "kind": "Panel",
-        "spec": {
-          "id": 8,
-          "title": "Pod CPU usage",
-          "description": "Tổng CPU core đang sử dụng bởi container thuộc pod podinfo.",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "prometheus"
-                      },
-                      "spec": {
-                        "editorMode": "code",
-                        "expr": "sum(rate(container_cpu_usage_seconds_total{namespace=\"prj2\", pod=~\"podinfo-.*\", container!=\"\", container!=\"POD\"}[5m]))",
-                        "instant": false,
-                        "legendFormat": "CPU cores",
-                        "range": true
-                      }
-                    },
-                    "refId": "A",
-                    "hidden": false
-                  }
-                }
-              ],
-              "transformations": [],
-              "queryOptions": {}
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "timeseries",
-            "version": "13.2.4",
-            "spec": {
-              "options": {
-                "legend": {
-                  "calcs": [
-                    "lastNotNull",
-                    "max"
-                  ],
-                  "displayMode": "list",
-                  "placement": "bottom",
-                  "showLegend": true
-                },
-                "tooltip": {
-                  "mode": "multi",
-                  "sort": "desc"
-                }
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "unit": "cores",
-                  "color": {
-                    "mode": "palette-classic"
-                  },
-                  "custom": {
-                    "drawStyle": "line",
-                    "lineInterpolation": "smooth",
-                    "barAlignment": 0,
-                    "barWidthFactor": 0.6,
-                    "lineWidth": 2,
-                    "fillOpacity": 12,
-                    "gradientMode": "opacity",
-                    "spanNulls": false,
                     "showPoints": "never",
-                    "pointSize": 5,
+                    "showValues": false,
+                    "spanNulls": false,
                     "stacking": {
-                      "mode": "none",
-                      "group": "A"
+                      "group": "A",
+                      "mode": "none"
                     },
-                    "axisPlacement": "auto",
-                    "axisLabel": "",
-                    "scaleDistribution": {
-                      "type": "linear"
-                    },
-                    "hideFrom": {
-                      "tooltip": false,
-                      "viz": false,
-                      "legend": false
+                    "thresholdsStyle": {
+                      "mode": "off"
                     }
                   }
                 },
@@ -983,6 +825,7 @@
                   "showLegend": true
                 },
                 "tooltip": {
+                  "hideZeros": false,
                   "mode": "multi",
                   "sort": "desc"
                 }
@@ -990,34 +833,145 @@
               "fieldConfig": {
                 "defaults": {
                   "unit": "bytes",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  },
                   "color": {
                     "mode": "palette-classic"
                   },
                   "custom": {
-                    "drawStyle": "line",
-                    "lineInterpolation": "smooth",
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
                     "barAlignment": 0,
                     "barWidthFactor": 0.6,
-                    "lineWidth": 2,
+                    "drawStyle": "line",
                     "fillOpacity": 12,
                     "gradientMode": "opacity",
-                    "spanNulls": false,
-                    "showPoints": "never",
-                    "pointSize": 5,
-                    "stacking": {
-                      "mode": "none",
-                      "group": "A"
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
                     },
-                    "axisPlacement": "auto",
-                    "axisLabel": "",
+                    "insertNulls": false,
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 2,
+                    "pointSize": 5,
                     "scaleDistribution": {
                       "type": "linear"
                     },
-                    "hideFrom": {
-                      "tooltip": false,
-                      "viz": false,
-                      "legend": false
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
                     }
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "p95": {
+        "kind": "Panel",
+        "spec": {
+          "id": 3,
+          "title": "Latency P95",
+          "description": "Phân vị 95 của thời gian phản hồi HTTP.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{namespace=\"prj2\", path!~\"healthz|readyz|metrics\"}[5m])))",
+                        "instant": true,
+                        "legendFormat": "__auto",
+                        "range": false
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "13.2.4",
+            "spec": {
+              "options": {
+                "colorMode": "value",
+                "graphMode": "area",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "textMode": "auto",
+                "wideLayout": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "s",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 0.5,
+                        "color": "yellow"
+                      },
+                      {
+                        "value": 1,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "thresholds"
                   }
                 },
                 "overrides": []
@@ -1049,7 +1003,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "kube_deployment_spec_replicas{namespace=\"prj2\", deployment=\"podinfo\"}",
+                        "expr": "rollout_info_replicas_desired{namespace=\"prj2\", name=\"podinfo\"}",
                         "instant": false,
                         "legendFormat": "Desired",
                         "range": true
@@ -1071,7 +1025,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "kube_deployment_status_replicas_available{namespace=\"prj2\", deployment=\"podinfo\"}",
+                        "expr": "rollout_info_replicas_available{namespace=\"prj2\", name=\"podinfo\"}",
                         "instant": false,
                         "legendFormat": "Available",
                         "range": true
@@ -1102,6 +1056,7 @@
                   "showLegend": true
                 },
                 "tooltip": {
+                  "hideZeros": false,
                   "mode": "multi",
                   "sort": "desc"
                 }
@@ -1109,34 +1064,145 @@
               "fieldConfig": {
                 "defaults": {
                   "unit": "short",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  },
                   "color": {
                     "mode": "palette-classic"
                   },
                   "custom": {
-                    "drawStyle": "line",
-                    "lineInterpolation": "smooth",
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
                     "barAlignment": 0,
                     "barWidthFactor": 0.6,
-                    "lineWidth": 2,
+                    "drawStyle": "line",
                     "fillOpacity": 12,
                     "gradientMode": "opacity",
-                    "spanNulls": false,
-                    "showPoints": "never",
-                    "pointSize": 5,
-                    "stacking": {
-                      "mode": "none",
-                      "group": "A"
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
                     },
-                    "axisPlacement": "auto",
-                    "axisLabel": "",
+                    "insertNulls": false,
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 2,
+                    "pointSize": 5,
                     "scaleDistribution": {
                       "type": "linear"
                     },
-                    "hideFrom": {
-                      "tooltip": false,
-                      "viz": false,
-                      "legend": false
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
                     }
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "replicas": {
+        "kind": "Panel",
+        "spec": {
+          "id": 4,
+          "title": "Available replicas",
+          "description": "Số replica podinfo đang khả dụng theo kube-state-metrics.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "rollout_info_replicas_available{namespace=\"prj2\", name=\"podinfo\"}",
+                        "instant": true,
+                        "legendFormat": "__auto",
+                        "range": false
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "13.2.4",
+            "spec": {
+              "options": {
+                "colorMode": "value",
+                "graphMode": "area",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "textMode": "auto",
+                "wideLayout": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "short",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "red"
+                      },
+                      {
+                        "value": 1,
+                        "color": "yellow"
+                      },
+                      {
+                        "value": 2,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "thresholds"
                   }
                 },
                 "overrides": []
@@ -1199,6 +1265,7 @@
                   "showLegend": true
                 },
                 "tooltip": {
+                  "hideZeros": false,
                   "mode": "multi",
                   "sort": "desc"
                 }
@@ -1206,33 +1273,474 @@
               "fieldConfig": {
                 "defaults": {
                   "unit": "short",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  },
                   "color": {
                     "mode": "palette-classic"
                   },
                   "custom": {
-                    "drawStyle": "line",
-                    "lineInterpolation": "smooth",
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
                     "barAlignment": 0,
                     "barWidthFactor": 0.6,
-                    "lineWidth": 2,
+                    "drawStyle": "line",
                     "fillOpacity": 12,
                     "gradientMode": "opacity",
-                    "spanNulls": false,
-                    "showPoints": "never",
-                    "pointSize": 5,
-                    "stacking": {
-                      "mode": "none",
-                      "group": "A"
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
                     },
-                    "axisPlacement": "auto",
-                    "axisLabel": "",
+                    "insertNulls": false,
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 2,
+                    "pointSize": 5,
                     "scaleDistribution": {
                       "type": "linear"
                     },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "rollout-phase": {
+        "kind": "Panel",
+        "spec": {
+          "id": 15,
+          "title": "Trạng thái Rollout",
+          "description": "Pha của Rollout theo thời gian (rollout_info của controller Argo Rollouts).",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "max by (phase) (rollout_info{namespace=\"prj2\", name=\"podinfo\"})",
+                        "instant": false,
+                        "legendFormat": "{{phase}}",
+                        "range": true
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "state-timeline",
+            "version": "13.2.4",
+            "spec": {
+              "options": {
+                "alignValue": "left",
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "mergeValues": true,
+                "rowHeight": 0.9,
+                "showValue": "never",
+                "tooltip": {
+                  "mode": "single",
+                  "sort": "none"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "fillOpacity": 70,
                     "hideFrom": {
+                      "legend": false,
                       "tooltip": false,
-                      "viz": false,
-                      "legend": false
+                      "viz": false
+                    },
+                    "lineWidth": 0
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "rps": {
+        "kind": "Panel",
+        "spec": {
+          "id": 1,
+          "title": "Request rate",
+          "description": "Tổng số request mỗi giây, loại trừ health check và metrics.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "sum(rate(http_request_duration_seconds_count{namespace=\"prj2\", path!~\"healthz|readyz|metrics\"}[5m]))",
+                        "instant": true,
+                        "legendFormat": "__auto",
+                        "range": false
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "13.2.4",
+            "spec": {
+              "options": {
+                "colorMode": "value",
+                "graphMode": "area",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "textMode": "auto",
+                "wideLayout": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "reqps",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 50,
+                        "color": "yellow"
+                      },
+                      {
+                        "value": 100,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "thresholds"
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "status": {
+        "kind": "Panel",
+        "spec": {
+          "id": 7,
+          "title": "HTTP response classes",
+          "description": "Request rate theo mã trạng thái HTTP. Cần label status trong metric.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "sum by (status) (rate(http_request_duration_seconds_count{namespace=\"prj2\", path!~\"healthz|readyz|metrics\"}[5m]))",
+                        "instant": false,
+                        "legendFormat": "{{status}}",
+                        "range": true
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.2.4",
+            "spec": {
+              "options": {
+                "legend": {
+                  "calcs": [
+                    "lastNotNull",
+                    "max"
+                  ],
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "reqps",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 12,
+                    "gradientMode": "opacity",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 2,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "traffic": {
+        "kind": "Panel",
+        "spec": {
+          "id": 5,
+          "title": "Request throughput",
+          "description": "Lưu lượng request theo thời gian (requests/second).",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "sum(rate(http_request_duration_seconds_count{namespace=\"prj2\", path!~\"healthz|readyz|metrics\"}[1m]))",
+                        "instant": false,
+                        "legendFormat": "Requests/sec",
+                        "range": true
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.2.4",
+            "spec": {
+              "options": {
+                "legend": {
+                  "calcs": [
+                    "lastNotNull",
+                    "max"
+                  ],
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "reqps",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 12,
+                    "gradientMode": "opacity",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "smooth",
+                    "lineWidth": 2,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
                     }
                   }
                 },
@@ -1308,7 +1816,7 @@
               "height": 8,
               "element": {
                 "kind": "ElementReference",
-                "name": "traffic"
+                "name": "canary-rps"
               }
             }
           },
@@ -1321,7 +1829,7 @@
               "height": 8,
               "element": {
                 "kind": "ElementReference",
-                "name": "latency"
+                "name": "canary-errors"
               }
             }
           },
@@ -1334,7 +1842,7 @@
               "height": 8,
               "element": {
                 "kind": "ElementReference",
-                "name": "status"
+                "name": "canary-p95"
               }
             }
           },
@@ -1343,6 +1851,58 @@
             "spec": {
               "x": 0,
               "y": 29,
+              "width": 12,
+              "height": 5,
+              "element": {
+                "kind": "ElementReference",
+                "name": "rollout-phase"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 34,
+              "width": 12,
+              "height": 8,
+              "element": {
+                "kind": "ElementReference",
+                "name": "traffic"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 42,
+              "width": 12,
+              "height": 8,
+              "element": {
+                "kind": "ElementReference",
+                "name": "latency"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 50,
+              "width": 12,
+              "height": 8,
+              "element": {
+                "kind": "ElementReference",
+                "name": "status"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 58,
               "width": 6,
               "height": 8,
               "element": {
@@ -1355,7 +1915,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 6,
-              "y": 29,
+              "y": 58,
               "width": 6,
               "height": 8,
               "element": {
@@ -1368,7 +1928,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 0,
-              "y": 37,
+              "y": 66,
               "width": 6,
               "height": 8,
               "element": {
@@ -1381,7 +1941,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 6,
-              "y": 37,
+              "y": 66,
               "width": 6,
               "height": 8,
               "element": {
@@ -1431,7 +1991,6 @@
           "items": []
         }
       }
-    },
-    "description": "Theo dõi bốn tín hiệu chính cho thử nghiệm Canary: Traffic, Errors, Latency và Infrastructure. Dashboard hiện dùng deployment podinfo hiện tại; chưa giả định có nhãn Stable/Canary."
+    }
   }
 }
