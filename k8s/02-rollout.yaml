@@ -34,8 +34,6 @@ spec:
           env:
             - name: PODINFO_PORT_METRICS
               value: "9797"
-            - name: PODINFO_RANDOM_ERROR
-              value: "true"
           readinessProbe:
             httpGet:
               path: /readyz
