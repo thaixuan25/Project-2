@@ -17,7 +17,7 @@ Thời gian phát hiện = từ lúc pod canary sẵn sàng tới lúc Rollout a
 
 - A, B: commit đổi `env` trong `k8s/02-rollout.yaml`, push, Argo CD đồng bộ sau 3-4 giây (refresh tay), khôi phục bằng `git revert`.
 - C: commit `7a590c3` "Toi uu xu ly request" (đổi mặc định `random-error` thành `true`) lúc **14:45:11**; CI cả 3 job xanh lúc 14:47:32; bị chặn lúc 14:49:38. **Từ commit tới lúc bị chặn: 4 phút 27 giây.** Ở lần C, AnalysisRun bắt đầu 25 giây trước khi pod sẵn sàng (thời gian kéo image mới), nên thời gian phát hiện tính từ lúc pod sẵn sàng ngắn hơn A/B.
-- Xử lý C theo mục 25.3: revert commit bot `14db981` (Rollout `Healthy` 14:49:58), revert commit lỗi trong fork (`c73325b`), bản sửa chạy trọn canary tới 100% lúc 15:01:14.
+- Xử lý C theo mục 25.3: revert commit bot `b3c9e43` (Rollout `Healthy` 14:49:58), revert commit lỗi trong fork (`c73325b`), bản sửa chạy trọn canary tới 100% lúc 15:01:14.
 - Lần A qua TraefikService: sau abort, trọng số về `podinfo-stable=100`, `podinfo-canary=0`.
 
 ## Bản tốt chạy trọn canary (bước 23, 25, 26)
