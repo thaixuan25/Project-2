@@ -17,9 +17,9 @@ spec:
         prometheus:
           address: http://prometheus-server.monitoring.svc
           query: |
-            (sum(rate(http_request_duration_seconds_count{namespace="doan2", rollouts_pod_template_hash="{{args.canary-hash}}", path!~"healthz|readyz|metrics", status=~"5.."}[1m])) or vector(0))
+            (sum(rate(http_request_duration_seconds_count{namespace="prj2", rollouts_pod_template_hash="{{args.canary-hash}}", path!~"healthz|readyz|metrics", status=~"5.."}[1m])) or vector(0))
             /
-            sum(rate(http_request_duration_seconds_count{namespace="doan2", rollouts_pod_template_hash="{{args.canary-hash}}", path!~"healthz|readyz|metrics"}[1m]))
+            sum(rate(http_request_duration_seconds_count{namespace="prj2", rollouts_pod_template_hash="{{args.canary-hash}}", path!~"healthz|readyz|metrics"}[1m]))
     - name: do-tre-p95
       initialDelay: 60s
       interval: 30s
@@ -31,4 +31,4 @@ spec:
           address: http://prometheus-server.monitoring.svc
           query: |
             histogram_quantile(0.95,
-              sum by (le) (rate(http_request_duration_seconds_bucket{namespace="doan2", rollouts_pod_template_hash="{{args.canary-hash}}", path!~"healthz|readyz|metrics"}[1m])))
+              sum by (le) (rate(http_request_duration_seconds_bucket{namespace="prj2", rollouts_pod_template_hash="{{args.canary-hash}}", path!~"healthz|readyz|metrics"}[1m])))
