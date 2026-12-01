@@ -1,0 +1,13 @@
+# Khong ghi weight: Argo Rollouts tu dien trong so theo tung buoc canary
+apiVersion: traefik.io/v1alpha1
+kind: TraefikService
+metadata:
+  name: podinfo
+  namespace: prj2
+spec:
+  weighted:
+    services:
+      - name: podinfo-stable
+        port: 80
+      - name: podinfo-canary
+        port: 80

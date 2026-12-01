@@ -5,7 +5,8 @@ resources:
 - 01-configmap.yaml
 - 02-rollout.yaml
 - 03-service.yaml
-- 04-ingress.yaml
+- 04-ingressroute.yaml
+- 06-traefikservice.yaml
 images:
 - name: ghcr.io/thaixuan25/podinfo
   newTag: sha-c73325b

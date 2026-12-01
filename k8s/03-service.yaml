@@ -1,7 +1,21 @@
+# Argo Rollouts tu them rollouts-pod-template-hash vao selector khi chay
 apiVersion: v1
 kind: Service
 metadata:
-  name: podinfo
+  name: podinfo-stable
+  namespace: prj2
+spec:
+  selector:
+    app: podinfo
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: podinfo-canary
   namespace: prj2
 spec:
   selector:
