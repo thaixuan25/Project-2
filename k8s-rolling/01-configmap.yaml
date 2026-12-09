@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: podinfo-config
+  namespace: doan2-rolling
+data:
+  PODINFO_UI_COLOR: "#7a5c2e"
+  PODINFO_UI_MESSAGE: "Do an 2 - Rolling Update (doi chung)"

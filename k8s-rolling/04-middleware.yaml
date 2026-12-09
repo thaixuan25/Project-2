@@ -1,0 +1,9 @@
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: bo-tien-to-rolling
+  namespace: doan2-rolling
+spec:
+  stripPrefix:
+    prefixes:
+      - /rolling

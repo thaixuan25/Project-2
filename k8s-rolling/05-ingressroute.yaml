@@ -1,0 +1,16 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: podinfo
+  namespace: doan2-rolling
+spec:
+  entryPoints:
+    - web
+  routes:
+    - kind: Rule
+      match: PathPrefix(`/rolling`)
+      middlewares:
+        - name: bo-tien-to-rolling
+      services:
+        - name: podinfo
+          port: 80
