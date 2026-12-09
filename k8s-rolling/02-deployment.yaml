@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: podinfo
-  namespace: doan2-rolling
+  namespace: prj2-rolling
   labels:
     app: podinfo
 spec:
@@ -27,7 +27,7 @@ spec:
     spec:
       containers:
         - name: podinfod
-          image: ghcr.io/ten-github/podinfo
+          image: ghcr.io/thaixuan25/podinfo
           ports:
             - name: http
               containerPort: 9898

@@ -2,7 +2,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: podinfo-config
-  namespace: doan2-ab
+  namespace: prj2-ab
 data:
   PODINFO_UI_COLOR: "#5c4a7a"
   PODINFO_UI_MESSAGE: "Do an 2 - A/B testing (doi chung)"

@@ -2,7 +2,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: podinfo-a
-  namespace: doan2-ab
+  namespace: prj2-ab
 spec:
   selector:
     app: podinfo
@@ -16,7 +16,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: podinfo-b
-  namespace: doan2-ab
+  namespace: prj2-ab
 spec:
   selector:
     app: podinfo

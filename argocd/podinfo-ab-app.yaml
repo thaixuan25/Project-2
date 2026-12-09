@@ -9,12 +9,12 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/ten-github/Project-2.git
+    repoURL: https://github.com/thaixuan25/Project-2.git
     targetRevision: main
     path: k8s-ab
   destination:
     server: https://kubernetes.default.svc
-    namespace: doan2-ab
+    namespace: prj2-ab
   syncPolicy:
     automated:
       prune: true

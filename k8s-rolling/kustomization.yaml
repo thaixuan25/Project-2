@@ -8,5 +8,5 @@ resources:
   - 04-middleware.yaml
   - 05-ingressroute.yaml
 images:
-  - name: ghcr.io/ten-github/podinfo
+  - name: ghcr.io/thaixuan25/podinfo
     newTag: exp-good-a

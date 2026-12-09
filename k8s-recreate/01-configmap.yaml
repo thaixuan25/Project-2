@@ -2,7 +2,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: podinfo-config
-  namespace: doan2-recreate
+  namespace: prj2-recreate
 data:
   PODINFO_UI_COLOR: "#8a3b3b"
   PODINFO_UI_MESSAGE: "Do an 2 - Recreate (doi chung)"

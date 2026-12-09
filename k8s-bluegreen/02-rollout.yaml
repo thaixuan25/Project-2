@@ -2,7 +2,7 @@ apiVersion: argoproj.io/v1alpha1
 kind: Rollout
 metadata:
   name: podinfo
-  namespace: doan2-bluegreen
+  namespace: prj2-bluegreen
   labels:
     app: podinfo
 spec:
@@ -22,7 +22,7 @@ spec:
     spec:
       containers:
         - name: podinfod
-          image: ghcr.io/ten-github/podinfo
+          image: ghcr.io/thaixuan25/podinfo
           ports:
             - name: http
               containerPort: 9898

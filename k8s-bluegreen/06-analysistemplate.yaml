@@ -5,7 +5,7 @@ apiVersion: argoproj.io/v1alpha1
 kind: AnalysisTemplate
 metadata:
   name: podinfo-bluegreen
-  namespace: doan2-bluegreen
+  namespace: prj2-bluegreen
 spec:
   args:
     - name: canary-hash
@@ -22,9 +22,9 @@ spec:
         prometheus:
           address: http://prometheus-server.monitoring.svc
           query: |
-            (sum(rate(http_request_duration_seconds_count{namespace="doan2-bluegreen", rollouts_pod_template_hash="{{args.canary-hash}}", path!~"healthz|readyz|metrics", status=~"5.."}[1m])) or vector(0))
+            (sum(rate(http_request_duration_seconds_count{namespace="prj2-bluegreen", rollouts_pod_template_hash="{{args.canary-hash}}", path!~"healthz|readyz|metrics", status=~"5.."}[1m])) or vector(0))
             /
-            sum(rate(http_request_duration_seconds_count{namespace="doan2-bluegreen", rollouts_pod_template_hash="{{args.canary-hash}}", path!~"healthz|readyz|metrics"}[1m]))
+            sum(rate(http_request_duration_seconds_count{namespace="prj2-bluegreen", rollouts_pod_template_hash="{{args.canary-hash}}", path!~"healthz|readyz|metrics"}[1m]))
     - name: do-tre-p95
       initialDelay: 60s
       interval: 30s
@@ -37,7 +37,7 @@ spec:
           address: http://prometheus-server.monitoring.svc
           query: |
             histogram_quantile(0.95,
-              sum by (le) (rate(http_request_duration_seconds_bucket{namespace="doan2-bluegreen", rollouts_pod_template_hash="{{args.canary-hash}}", path!~"healthz|readyz|metrics"}[1m])))
+              sum by (le) (rate(http_request_duration_seconds_bucket{namespace="prj2-bluegreen", rollouts_pod_template_hash="{{args.canary-hash}}", path!~"healthz|readyz|metrics"}[1m])))
     # Luu luong vao canary (request/giay). Duoi 1 thi chua du mau de ket luan:
     # khong tinh la loi, chi tra Inconclusive de Rollout tam dung cho nguoi.
     - name: luu-luong
@@ -50,7 +50,7 @@ spec:
         prometheus:
           address: http://prometheus-server.monitoring.svc
           query: |
-            sum(rate(http_request_duration_seconds_count{namespace="doan2-bluegreen", rollouts_pod_template_hash="{{args.canary-hash}}", path!~"healthz|readyz|metrics"}[1m])) or vector(0)
+            sum(rate(http_request_duration_seconds_count{namespace="prj2-bluegreen", rollouts_pod_template_hash="{{args.canary-hash}}", path!~"healthz|readyz|metrics"}[1m])) or vector(0)
     # CPU trung binh moi pod canary so voi ngan sach = 2 x stable + 0,05 core. Tren 1 la vuot.
     - name: cpu-so-voi-stable
       initialDelay: 60s
@@ -64,9 +64,9 @@ spec:
           address: http://prometheus-server.monitoring.svc
           query: |
             vector(
-              scalar(avg(rate(container_cpu_usage_seconds_total{namespace="doan2-bluegreen", container="podinfod", pod=~"podinfo-{{args.canary-hash}}-.*"}[1m])))
+              scalar(avg(rate(container_cpu_usage_seconds_total{namespace="prj2-bluegreen", container="podinfod", pod=~"podinfo-{{args.canary-hash}}-.*"}[1m])))
               /
-              (2 * scalar(avg(rate(container_cpu_usage_seconds_total{namespace="doan2-bluegreen", container="podinfod", pod=~"podinfo-{{args.stable-hash}}-.*"}[1m]))) + 0.05)
+              (2 * scalar(avg(rate(container_cpu_usage_seconds_total{namespace="prj2-bluegreen", container="podinfod", pod=~"podinfo-{{args.stable-hash}}-.*"}[1m]))) + 0.05)
             )
     # RAM trung binh moi pod canary so voi ngan sach = 1,5 x stable + 32 MiB. Tren 1 la vuot.
     - name: ram-so-voi-stable
@@ -81,7 +81,7 @@ spec:
           address: http://prometheus-server.monitoring.svc
           query: |
             vector(
-              scalar(avg(container_memory_working_set_bytes{namespace="doan2-bluegreen", container="podinfod", pod=~"podinfo-{{args.canary-hash}}-.*"}))
+              scalar(avg(container_memory_working_set_bytes{namespace="prj2-bluegreen", container="podinfod", pod=~"podinfo-{{args.canary-hash}}-.*"}))
               /
-              (1.5 * scalar(avg(container_memory_working_set_bytes{namespace="doan2-bluegreen", container="podinfod", pod=~"podinfo-{{args.stable-hash}}-.*"})) + 33554432)
+              (1.5 * scalar(avg(container_memory_working_set_bytes{namespace="prj2-bluegreen", container="podinfod", pod=~"podinfo-{{args.stable-hash}}-.*"})) + 33554432)
             )

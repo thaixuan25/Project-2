@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: podinfo-a
-  namespace: doan2-ab
+  namespace: prj2-ab
   labels:
     app: podinfo
     nhanh: a
@@ -30,7 +30,7 @@ spec:
     spec:
       containers:
         - name: podinfod
-          image: ghcr.io/ten-github/podinfo:exp-good-a
+          image: ghcr.io/thaixuan25/podinfo:exp-good-a
           ports:
             - name: http
               containerPort: 9898

@@ -2,7 +2,7 @@ apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
   name: bo-tien-to-recreate
-  namespace: doan2-recreate
+  namespace: prj2-recreate
 spec:
   stripPrefix:
     prefixes:

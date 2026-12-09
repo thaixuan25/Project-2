@@ -2,7 +2,7 @@ apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
   name: bo-tien-to-bluegreen
-  namespace: doan2-bluegreen
+  namespace: prj2-bluegreen
 spec:
   stripPrefix:
     prefixes:

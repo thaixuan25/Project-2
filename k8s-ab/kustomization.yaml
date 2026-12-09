@@ -11,5 +11,5 @@ resources:
   - 06-ingressroute.yaml
 images:
   - name: podinfo-nhanh-b
-    newName: ghcr.io/ten-github/podinfo
+    newName: ghcr.io/thaixuan25/podinfo
     newTag: exp-good-a

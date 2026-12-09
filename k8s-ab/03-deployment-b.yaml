@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: podinfo-b
-  namespace: doan2-ab
+  namespace: prj2-ab
   labels:
     app: podinfo
     nhanh: b

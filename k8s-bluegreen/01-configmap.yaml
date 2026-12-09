@@ -2,7 +2,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: podinfo-config
-  namespace: doan2-bluegreen
+  namespace: prj2-bluegreen
 data:
   PODINFO_UI_COLOR: "#2e5f7a"
   PODINFO_UI_MESSAGE: "Do an 2 - Blue-Green (doi chung)"
