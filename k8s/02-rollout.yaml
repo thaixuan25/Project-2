@@ -5,6 +5,10 @@ metadata:
   namespace: prj2
   labels:
     app: podinfo
+  annotations:
+    notifications.argoproj.io/subscribe.on-rollout-completed.telegram: "6534920941"
+    notifications.argoproj.io/subscribe.on-rollout-aborted.telegram: "6534920941"
+    notifications.argoproj.io/subscribe.on-analysis-run-failed.telegram: "6534920941"
 spec:
   replicas: 5
   revisionHistoryLimit: 5
