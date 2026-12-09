@@ -1,0 +1,16 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: podinfo
+  namespace: doan2-recreate
+spec:
+  entryPoints:
+    - web
+  routes:
+    - kind: Rule
+      match: PathPrefix(`/recreate`)
+      middlewares:
+        - name: bo-tien-to-recreate
+      services:
+        - name: podinfo
+          port: 80

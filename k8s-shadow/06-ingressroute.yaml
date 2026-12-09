@@ -1,0 +1,16 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: podinfo
+  namespace: prj2-shadow
+spec:
+  entryPoints:
+    - web
+  routes:
+    - kind: Rule
+      match: PathPrefix(`/shadow`)
+      middlewares:
+        - name: bo-tien-to-shadow
+      services:
+        - name: podinfo-mirror
+          kind: TraefikService

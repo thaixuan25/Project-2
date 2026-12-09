@@ -1,0 +1,16 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: podinfo
+  namespace: doan2-bluegreen
+spec:
+  entryPoints:
+    - web
+  routes:
+    - kind: Rule
+      match: PathPrefix(`/bluegreen`)
+      middlewares:
+        - name: bo-tien-to-bluegreen
+      services:
+        - name: podinfo-active
+          port: 80

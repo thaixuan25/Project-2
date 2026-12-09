@@ -1,0 +1,23 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: podinfo
+  namespace: doan2-ab
+spec:
+  entryPoints:
+    - web
+  routes:
+    - kind: Rule
+      match: PathPrefix(`/ab`) && Header(`X-Nhom`, `B`)
+      middlewares:
+        - name: bo-tien-to-ab
+      services:
+        - name: podinfo-b
+          port: 80
+    - kind: Rule
+      match: PathPrefix(`/ab`)
+      middlewares:
+        - name: bo-tien-to-ab
+      services:
+        - name: podinfo-a
+          port: 80

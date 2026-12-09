@@ -1,0 +1,21 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: podinfo-ab
+  namespace: argocd
+  # Xoa Application thi Argo CD xoa luon moi tai nguyen cua no, ke ca namespace
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/ten-github/Project-2.git
+    targetRevision: main
+    path: k8s-ab
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: doan2-ab
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

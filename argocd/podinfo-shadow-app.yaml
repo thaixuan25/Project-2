@@ -1,0 +1,21 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: podinfo-shadow
+  namespace: argocd
+  # Xoa Application thi Argo CD xoa luon moi tai nguyen cua no, ke ca namespace
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/thaixuan25/Project-2.git
+    targetRevision: main
+    path: k8s-shadow
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: prj2-shadow
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

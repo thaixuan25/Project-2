@@ -1,0 +1,74 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: podinfo
+  namespace: doan2-bluegreen
+  labels:
+    app: podinfo
+spec:
+  replicas: 5
+  revisionHistoryLimit: 5
+  minReadySeconds: 5
+  selector:
+    matchLabels:
+      app: podinfo
+  template:
+    metadata:
+      labels:
+        app: podinfo
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9797"
+    spec:
+      containers:
+        - name: podinfod
+          image: ghcr.io/ten-github/podinfo
+          ports:
+            - name: http
+              containerPort: 9898
+            - name: http-metrics
+              containerPort: 9797
+          envFrom:
+            - configMapRef:
+                name: podinfo-config
+          env:
+            - name: PODINFO_PORT_METRICS
+              value: "9797"
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http-metrics
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+  strategy:
+    blueGreen:
+      # Service nguoi dung di vao; controller doi selector sang ban moi khi promote
+      activeService: podinfo-active
+      # Service tro vao ban moi truoc khi promote, de thu tay neu can
+      previewService: podinfo-preview
+      # Mac dinh: tu promote ngay khi du 5 pod moi san sang
+      autoPromotionEnabled: true
+      # Khong dat scaleDownDelaySeconds: ban cu duoc giu den khi phan tich xong,
+      # nen phan tich that bai thi chuyen traffic ve ban cu ngay
+      postPromotionAnalysis:
+        templates:
+          - templateName: podinfo-bluegreen
+        args:
+          - name: canary-hash
+            valueFrom:
+              podTemplateHashValue: Latest
+          - name: stable-hash
+            valueFrom:
+              podTemplateHashValue: Stable

@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: podinfo-a
+  namespace: prj2-shadow
+spec:
+  selector:
+    app: podinfo
+    nhanh: a
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: podinfo-b
+  namespace: prj2-shadow
+spec:
+  selector:
+    app: podinfo
+    nhanh: b
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
