@@ -10,4 +10,4 @@ resources:
 - 07-redis.yaml
 images:
 - name: ghcr.io/thaixuan25/podinfo
-  newTag: exp-good-a
+  newTag: exp-slow
