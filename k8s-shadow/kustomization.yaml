@@ -13,4 +13,4 @@ resources:
 images:
   - name: podinfo-nhanh-b
     newName: ghcr.io/thaixuan25/podinfo
-    newTag: exp-good-b
+    newTag: exp-5xx
