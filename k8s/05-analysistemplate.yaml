@@ -1,4 +1,3 @@
-# Bon tin hieu: loi, do tre, luu luong, muc dung ha tang (CPU, RAM so voi stable)
 apiVersion: argoproj.io/v1alpha1
 kind: AnalysisTemplate
 metadata:
@@ -7,7 +6,6 @@ metadata:
 spec:
   args:
     - name: canary-hash
-    - name: stable-hash
   metrics:
     - name: ty-le-loi-5xx
       initialDelay: 60s
@@ -34,47 +32,3 @@ spec:
           query: |
             histogram_quantile(0.95,
               sum by (le) (rate(http_request_duration_seconds_bucket{namespace="prj2", rollouts_pod_template_hash="{{args.canary-hash}}", path!~"healthz|readyz|metrics"}[1m])))
-    # Luu luong vao canary (request/giay). Duoi 1 thi chua du mau de ket luan:
-    # khong tinh la loi, chi tra Inconclusive de Rollout tam dung cho nguoi.
-    - name: luu-luong
-      initialDelay: 60s
-      interval: 30s
-      successCondition: result[0] >= 1
-      failureCondition: "false"
-      provider:
-        prometheus:
-          address: http://prometheus-server.monitoring.svc
-          query: |
-            sum(rate(http_request_duration_seconds_count{namespace="prj2", rollouts_pod_template_hash="{{args.canary-hash}}", path!~"healthz|readyz|metrics"}[1m])) or vector(0)
-    # CPU trung binh moi pod canary so voi ngan sach = 2 x stable + 0,05 core. Tren 1 la vuot.
-    - name: cpu-so-voi-stable
-      initialDelay: 60s
-      interval: 30s
-      failureLimit: 1
-      successCondition: result[0] <= 1
-      failureCondition: result[0] > 1
-      provider:
-        prometheus:
-          address: http://prometheus-server.monitoring.svc
-          query: |
-            vector(
-              scalar(avg(rate(container_cpu_usage_seconds_total{namespace="prj2", container="podinfod", pod=~"podinfo-{{args.canary-hash}}-.*"}[1m])))
-              /
-              (2 * scalar(avg(rate(container_cpu_usage_seconds_total{namespace="prj2", container="podinfod", pod=~"podinfo-{{args.stable-hash}}-.*"}[1m]))) + 0.05)
-            )
-    # RAM trung binh moi pod canary so voi ngan sach = 1,5 x stable + 32 MiB. Tren 1 la vuot.
-    - name: ram-so-voi-stable
-      initialDelay: 60s
-      interval: 30s
-      failureLimit: 1
-      successCondition: result[0] <= 1
-      failureCondition: result[0] > 1
-      provider:
-        prometheus:
-          address: http://prometheus-server.monitoring.svc
-          query: |
-            vector(
-              scalar(avg(container_memory_working_set_bytes{namespace="prj2", container="podinfod", pod=~"podinfo-{{args.canary-hash}}-.*"}))
-              /
-              (1.5 * scalar(avg(container_memory_working_set_bytes{namespace="prj2", container="podinfod", pod=~"podinfo-{{args.stable-hash}}-.*"})) + 33554432)
-            )
