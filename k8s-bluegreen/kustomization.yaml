@@ -10,4 +10,4 @@ resources:
   - 06-analysistemplate.yaml
 images:
   - name: ghcr.io/thaixuan25/podinfo
-    newTag: exp-5xx
+    newTag: exp-good-b
