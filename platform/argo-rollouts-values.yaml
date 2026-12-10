@@ -14,3 +14,28 @@ controller:
         prometheus.io/port: "8090"
 dashboard:
   enabled: false
+notifications:
+  secret:
+    create: false  # secret chua token Telegram tao bang kubectl, khong dua vao Git
+  notifiers:
+    service.telegram: |
+      token: $telegram-token
+  templates:
+    template.rollout-completed: |
+      message: |
+        ✅ {{.rollout.metadata.namespace}}/{{.rollout.metadata.name}} đã lên 100%.
+        Image: {{(index .rollout.spec.template.spec.containers 0).image}}
+    template.rollout-aborted: |
+      message: |
+        ❌ {{.rollout.metadata.namespace}}/{{.rollout.metadata.name}} bị hủy, traffic đã quay về bản stable.
+        Image bị chặn: {{(index .rollout.spec.template.spec.containers 0).image}}
+    template.analysis-run-failed: |
+      message: |
+        ⚠️ Phân tích canary của {{.rollout.metadata.name}} thất bại, bắt đầu rollback.
+  triggers:
+    trigger.on-rollout-completed: |
+      - send: [rollout-completed]
+    trigger.on-rollout-aborted: |
+      - send: [rollout-aborted]
+    trigger.on-analysis-run-failed: |
+      - send: [analysis-run-failed]
