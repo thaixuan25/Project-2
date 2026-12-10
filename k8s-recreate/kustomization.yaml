@@ -9,4 +9,4 @@ resources:
   - 05-ingressroute.yaml
 images:
   - name: ghcr.io/thaixuan25/podinfo
-    newTag: exp-good-b
+    newTag: exp-5xx
