@@ -6,9 +6,9 @@ metadata:
   labels:
     app: podinfo
   annotations:
-    notifications.argoproj.io/subscribe.on-rollout-completed.telegram: "6534920941"
-    notifications.argoproj.io/subscribe.on-rollout-aborted.telegram: "6534920941"
-    notifications.argoproj.io/subscribe.on-analysis-run-failed.telegram: "6534920941"
+    notifications.argoproj.io/subscribe.on-rollout-completed.telegram: "-5343882326"
+    notifications.argoproj.io/subscribe.on-rollout-aborted.telegram: "-5343882326"
+    notifications.argoproj.io/subscribe.on-analysis-run-failed.telegram: "-5343882326"
 spec:
   replicas: 5
   revisionHistoryLimit: 5
